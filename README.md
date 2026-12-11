@@ -1,0 +1,46 @@
+# Pony Henge · On the Moon
+
+A Three.js + Vite scene inspired by vintage pony henge installations: 28 weathered toy horses in two loose circles on a lunar clearing, surrounded by hills, craters, rocks, and stars. Includes a carved chestnut wooden rocker, an ivory spring horse and a cream pony with turquoise tack, wooden handles, silver coil springs, and a blue tubular frame inspired by reference photos. All geometry and paint textures are generated locally.
+
+## Run locally
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. Click or tap a pony for a low-gravity ride; repeat for another push. Drag to orbit and scroll to zoom. The **Push selected pony** button also works with a keyboard (the blue-frame pony is initially selected); **Settle all** resets every ride.
+
+## Build
+
+```sh
+npm run build
+npm run preview
+```
+
+Use the **Sunlight** panel to rotate the main light through 360° and adjust its height from 5° to 85°. Shadows update live; **Reset light** restores the original lighting.
+
+The production build is written to `dist/`.
+
+## Customize
+
+- `src/main.js`: lunar terrain, stars, camera, and lighting.
+- `src/ponyhenge.js`: pony geometry, weathered paint, stands, and circle arrangement.
+- `src/ride-physics.js`: fixed-step damped suspension with bounded impulses and travel limits.
+- `src/rides.js`: picking, gestures, body motion, and flexible spring deformation.
+- `src/style.css`: page styling and overlay.
+- `index.html`: page title and text.
+
+Requires Node.js compatible with the installed Vite version and a browser with WebGL2 support. Rides match their support design: 9 curved-base ponies roll as rigid assemblies along circular runners, 17 rigid-frame ponies swing around a fixed body pivot, and 2 coil-spring horses bounce with deforming suspension and stationary frames. The carved wooden rocker replaces one existing pony; the total remains 28. Motion uses bounded, damped models tuned for slow lunar movement rather than a full rigid-body simulation. Ambient motion gives one random resting pony a gentle nudge every 1–2 seconds, using its own ride physics. Active ponies are skipped, and manual pushes stay immediate. Toggle **Ambient motion** to pause new automatic nudges; **Settle all** resets motion and restarts the wait. Automatic motion defaults off for reduced-motion preferences and pauses while the tab is hidden.
+
+Run `node --test tests/rides.test.js` to verify settling, repeated impulses, body/frame separation, spring deformation, and reset behavior.
+
+## GitHub Pages
+
+The included workflow deploys `dist/` when changes are pushed to `main`, or when run manually. Vite uses relative asset paths so the scene can load under a repository URL.
+
+1. Push this project to the intended GitHub repository with a `main` branch.
+2. In repository **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source.
+3. Check the **Deploy Pony Henge to GitHub Pages** workflow in **Actions** for the published URL.
+
+GitHub Free supports Pages for public repositories; private repository hosting depends on your GitHub plan.

@@ -1,0 +1,46 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { background: #020308; color: #eee3cc; font-family: Inter, system-ui, sans-serif; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.overlay { position: absolute; top: 8%; left: 7%; pointer-events: none; }
+.eyebrow { font-size: 11px; letter-spacing: .24em; color: #c7b48e; }
+h1 { margin: 20px 0 12px; font-size: clamp(32px, 5vw, 68px); font-family: Georgia, serif; font-weight: 400; letter-spacing: -.05em; }
+.overlay > p:last-child { font-size: 14px; color: #96a5b7; }
+footer { position: absolute; bottom: 28px; width: 100%; text-align: center; font-size: 12px; color: #fff3d9; font-weight: 500; text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: none; }
+footer span { padding: 0 10px; }
+@media (max-width: 480px) { footer { font-size: 10px; } footer span { padding: 0 4px; } }
+
+canvas { cursor: grab; }
+canvas:active { cursor: grabbing; }
+.ride-controls { position: absolute; right: 5%; top: 8%; text-align: right; }
+.ride-controls p { font-size: 12px; color: #c7b48e; }
+.ride-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+button { border: 1px solid #786c56; border-radius: 24px; background: #12141bdf; color: #eee3cc; padding: 10px 16px; font: inherit; font-size: 12px; cursor: pointer; }
+button:hover { background: #34312b; }
+button:focus-visible { outline: 2px solid #e7cf9d; outline-offset: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 700px) {
+  .ride-controls { top: auto; bottom: 65px; right: 0; width: 100%; text-align: center; }
+  .ride-buttons { justify-content: center; }
+  .ride-controls p { margin: 8px 0; }
+}
+
+.light-controls { position: absolute; top: calc(8% + 130px); right: 5%; width: 240px; border: 1px solid #786c5680; border-radius: 16px; background: #12141bed; font-size: 12px; }
+.light-controls summary { padding: 13px 16px; cursor: pointer; color: #eee3cc; }
+.light-controls summary:focus-visible { outline: 2px solid #e7cf9d; border-radius: 16px; }
+.light-panel { padding: 0 16px 16px; }
+.light-panel label { display: flex; justify-content: space-between; color: #c7b48e; margin-top: 8px; }
+.light-panel input { width: 100%; margin: 12px 0; accent-color: #d6bc8b; cursor: pointer; }
+.light-panel output { font-variant-numeric: tabular-nums; }
+.light-panel button { width: 100%; margin-top: 4px; }
+@media (max-width: 700px) {
+  .light-controls { top: 18px; right: 16px; width: 210px; }
+  .overlay { top: 65px; }
+}
+
+.ambient-toggle { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; color: #c7b48e; cursor: pointer; }
+.ambient-toggle input { accent-color: #d6bc8b; width: 15px; height: 15px; margin: 0; }
+@media (max-width: 700px) {
+  .ride-controls { bottom: 55px; }
+  .light-controls { top: 18px; }
+}

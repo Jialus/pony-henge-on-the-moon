@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#020308" />
+    <title>Pony Henge · A Lunar Playground</title>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Vintage toy ponies arranged in circles on the moon, surrounded by lunar hills and stars"></canvas>
+    <main class="overlay">
+      <p class="eyebrow">FOUND OBJECTS / ANOTHER WORLD</p>
+      <h1>Pony Henge</h1>
+      <p>A Lunar Playground</p>
+    </main>
+    <aside class="ride-controls" aria-label="Pony rides">
+      <p>Give a pony a lunar push.</p>
+      <label class="ambient-toggle"><input id="ambient-rides" type="checkbox" checked /> Ambient motion</label>
+      <div class="ride-buttons">
+        <button id="push-pony" type="button">Push selected pony</button>
+        <button id="reset-rides" type="button">Settle all</button>
+      </div>
+      <p id="ride-status" class="sr-only" role="status">Click or tap a pony to ride. The blue-frame pony is selected initially.</p>
+    </aside>
+    <details class="light-controls">
+      <summary>Sunlight</summary>
+      <div class="light-panel">
+        <label for="light-azimuth">Direction <output id="light-azimuth-value" for="light-azimuth"></output></label>
+        <input id="light-azimuth" type="range" min="0" max="360" step="0.1" aria-label="Sunlight direction in degrees" />
+        <label for="light-elevation">Height <output id="light-elevation-value" for="light-elevation"></output></label>
+        <input id="light-elevation" type="range" min="5" max="85" step="0.1" aria-label="Sunlight elevation in degrees" />
+        <button id="reset-light" type="button">Reset light</button>
+      </div>
+    </details>
+    <footer>Tap a pony to ride <span>·</span> Drag to orbit <span>·</span> Scroll to zoom</footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
