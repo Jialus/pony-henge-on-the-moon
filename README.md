@@ -18,7 +18,7 @@ npm run build
 npm run preview
 ```
 
-Use the **Sunlight** panel to rotate the main light through 360° and adjust its height from 5° to 85°. Shadows update live; **Reset light** restores the original lighting.
+Use the **Sunlight** panel to rotate the main light through 360° and adjust its height from 5° to 85°. The **Shadow softness** slider adjusts edge filtering from 1 to 5 (default 3). Shadows update live; **Reset light** restores the original lighting.
 
 The production build is written to `dist/`.
 
