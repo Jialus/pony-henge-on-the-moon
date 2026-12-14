@@ -184,7 +184,7 @@ function surface(material){
 }
 const loader=new GLTFLoader();
 const [model,physics]=await Promise.all([
-  loader.loadAsync('./bluebell.glb'),
+  loader.loadAsync(`./bluebell.glb?v=${__BLUEBELL_VERSION__}`),
   fetch('../blue-pony/pony.wasm').then(r=>r.arrayBuffer()).then(bytes=>
     WebAssembly.instantiate(bytes,{env:{oval(){},sweep(){},suspension(){},sinf:Math.sin,cosf:Math.cos}}))
 ]).catch(err=>{hint.textContent='Could not load Bluebell. Reload to retry.';throw err;});
