@@ -44,3 +44,14 @@ The included workflow deploys `dist/` when changes are pushed to `main`, or when
 3. Check the **Deploy Pony Henge to GitHub Pages** workflow in **Actions** for the published URL.
 
 GitHub Free supports Pages for public repositories; private repository hosting depends on your GitHub plan.
+
+## Bluebell
+
+Open [the standalone spring pony](https://jialus.github.io/pony-henge-on-the-moon/blue-pony/) or visit `/blue-pony/` on the Vite server. Tap the head or hindquarters for opposite pitch impulses. Reset restores the camera and suspension.
+
+The C++ file defines the pony profile and damped suspension. Three.js builds meshes from the profile, renders the scene and handles input. The compiled WebAssembly file is included for Pages. After editing the C++ source, rebuild from the repository root with Zig 0.13.0 on PATH.
+
+```sh
+zig c++ -target wasm32-freestanding -nostdlib -Wl,--no-entry -O3 -Wl,--export=build -Wl,--export=step -Wl,--export=height -Wl,--export=angle -Wl,--export=push -Wl,--export=settle blue-pony/pony.cpp -o public/blue-pony/pony.wasm
+npm run build
+```
