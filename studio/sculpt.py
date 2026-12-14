@@ -87,7 +87,9 @@ oval((1.285,1.997,0),(.209,.112,.182),-.38)
 for s in (-1,1):
     z=.275*s
     oval((.845,2.448,.161*s),(.27,.27,.164),-.5)
-    oval((.771,2.874,.18*s),(.121,.192,.101),.42)
+    oval((.767,2.833,.221*s),(.14,.151,.089),.54)
+    oval((.558,1.744,.264*s),(.193,.337,.139),-.51)
+    oval((.65,1.492,.291*s),(.312,.147,.149),.16)
     # Shoulder, upper arm, flexed knee, tapering cannon and fetlock.
     oval((.455,1.454,z),(.256,.373,.175),.57)
     oval((.811,1.314,z),(.419,.145,.151),.093)
@@ -133,16 +135,56 @@ def coords(o):
     o.data.vertices.foreach_get('co',a)
     x,z,y=a.reshape(-1,3).T
     return x,y,abs(z)
+# Shape both sides in the casting itself so the eyelid catches light at grazing angles.
 x,y,z=coords(shell)
 def spot(a,d,h,w):return np.exp(-((x-a)/h)**2-((y-d)/w)**2)
+u=(x-1.126)*.961-(y-2.49)*.277
+v=(x-1.126)*.277+(y-2.49)*.961
+def relief(u,v,w,h):
+    return np.exp(-(u/w)**2-(v/h)**2)
+span=np.clip(1-(u/.137)**2,0,1)
+upper=.061*span
+lower=-.052*span
+mask=np.exp(-(u/.136)**6)
+socket=relief(u,v,.18,.123)
+side=np.clip((z-.09)/.09,0,1)
+depth=-.042*socket+.039*relief(u,v,.098,.058)
+depth+=mask*(.043*np.exp(-((v-upper-.015)/.029)**2)
+             +.019*np.exp(-((v-lower+.013)/.022)**2)
+             -.009*np.exp(-((v-upper-.062)/.017)**2))
+depth+=.027*relief(u+.016,v-.108,.146,.066)
+# Hollow ear with a rolled outer rim. A soft groove separates the jaw and upper lip.
+ear=((x-.75)+.38*(y-2.901))**2/.077**2+((y-2.901)/.101)**2
+earside=np.clip((z-.193)/.07,0,1)
+depth+=earside*(-.044*np.exp(-ear*1.35)+.018*np.exp(-((ear-1.2)/.67)**2))
+mouth=y-(1.996-.117*(x-1.21)-.014*np.sin((x-1.2)*10))
+crease=relief(x-1.329,mouth,.151,.014)
+depth+=.028*spot(.944,2.357,.126,.097)-.024*crease+.014*relief(x-1.323,mouth+.032,.14,.021)
+# Arched neck, scapula and an undercut at the folded front leg.
+shoulder=y-(1.51+.35*(x-.563)+.43*(x-.563)**2)
+depth+=.024*relief(x-.52,shoulder-.091,.296,.135)-.013*relief(x-.53,shoulder,.236,.048)
+depth+=.021*relief(x-.511-.32*(y-1.85),y-1.9,.112,.256)
+depth-=.014*relief(x-.735,y-1.245-.23*(x-.735),.207,.02)
+verts=np.empty(len(x)*3,'f')
+shell.data.vertices.foreach_get('co',verts)
+verts=verts.reshape(-1,3)
+verts[:,1]+=np.sign(verts[:,1])*depth*side
+# Taper the nasal bridge, retain the flared nostril end.
+verts[:,1]*=1-.108*spot(1.304,2.298,.139,.129)
+shell.data.vertices.foreach_set('co',verts.ravel())
+shell.data.update()
 color=np.tile([.96,.844,.685],(len(x),1))
 def wash(t,c):
     f=t.clip(0,1)[:,None]
     color[:]=color*(1-f)+np.array(c)*f
 wash(.75*spot(.501,2.511,.267,.45)+.86*spot(.376,1.23,.425,.274)+.95*spot(-.83,1.258,.364,.206)+.7*spot(-1.01,1.65,.172,.27),[.55,.197,.043])
 wash(.85*spot(.043,1.609,.4,.44),[.052,.47,.64])
-wash(spot(.718,2.972,.105,.136)*1.4,[.91,.033,.007])
-wash(spot(1.138,2.493,.133,.097),[.15,.081,.038])
+wash(np.exp(-ear*.64)*1.65*earside,[.78,.039,.012])
+wash(.48*crease,[.19,.048,.018])
+wash(.36*relief(x-.53,shoulder,.22,.041),[.69,.288,.065])
+wash(1.22*socket*side,[.074,.033,.012])
+aperture=np.clip((np.minimum(upper-v,v-lower)+.01)/.017,0,1)
+wash(aperture*side*np.clip(span*6,0,1),[.002,.0015,.001])
 wash(1.16*spot(.606,1.319,.19,.124)+.72*spot(1.105,1.25,.141,.067)+.73*spot(.79,.903,.119,.051),[.65,.185,.025])
 wash(1.18*spot(-1.119,1.20,.118,.105),[.58,.172,.031])
 # Painted shadows follow the knee crease and the narrow lower leg.
@@ -171,45 +213,77 @@ wash(.039*(1+np.sin(13*x+np.cos(24*y))*np.cos(z*39+y*3)),[.54,.203,.059])
 color*=np.random.default_rng(26).uniform(.91,1,(len(x),1))
 paint(shell,color)
 # Seat with a dropped skirt and raised cantle
-oval((-.298,1.967,0),(.632,.175,.455),-.09,aqua)
-oval((-.725,2.029,0),(.217,.142,.385),-.25,aqua)
+oval((-.298,1.967,0),(.632,.196,.455),-.09,aqua)
+oval((-.725,2.049,0),(.236,.168,.385),-.25,aqua)
 for s in (-1,1):
     oval((-.192,1.809,.396*s),(.406,.359,.111),-.33,aqua)
     oval((-.182,1.679,.419*s),(.272,.273,.099),-.22,aqua)
-mold('Seat',.012)
+seat=mold('Seat',.01)
+def skirt_depth(x,y):
+    ok,point,_,_=seat.ray_cast((x,-1,y),(0,1,0))
+    return abs(point.y) if ok else .45
 for s in (-1,1):
     oval((-.518,1.741,.423*s),(.305,.18,.044),-.07,gold)
-    line([(-.844,1.886,.36*s),(-.748,1.636,.452*s),(-.433,1.565,.464*s)],.017,trim)
+    line([(-.81,1.84,.32*s),(-.748,1.636,.416*s),(-.433,1.565,.437*s),(-.39,1.575,.383*s)],.017,trim)
     for i in range(4):
         line([(-.68+i*.039,1.644,.46*s),(-.72+i*.045,1.754,.464*s),(-.713+i*.049,1.797,.465*s)],.008,gold)
-    for k in range(3):
-        path=[]
-        for j in range(25):
-            a=.4+j*.31
-            r=.158-j*.0058
-            xx=-.198+(k-1)*.133+r*cos(a)*.64
-            yy=1.702+(.122 if k==1 else 0)+r*sin(a)*.78
-            path.append((xx,yy,s*(.519-.37*(xx+.192)**2-.34*(yy-1.717)**2)))
-        line(path,.010,aqua)
-    line([(-.521,1.843,.457*s),(-.421,1.591,.483*s),(-.18,1.448,.47*s),(.025,1.617,.486*s),(.125,1.86,.468*s)],.015,trim)
-    oval((1.154,2.481,.258*s),(.097,.046,.021),-.55,black)
+    # Follow the skirt surface with nested molded scrolls and a double welt.
+    def emboss(points,r):
+        line([(x,y,s*(skirt_depth(x,y)-r*.32)) for x,y in points],r,aqua)
+    for k in (-1,1):
+        for band in range(3):
+            path=[]
+            for j in range(32):
+                a=-pi*.52+j*.26
+                r=.122-.016*band-j*.00245
+                path.append((-.192+k*(.101+r*cos(a)),1.73+r*sin(a)+.048*k))
+            emboss(path,.0065)
+    for band in range(3):
+        emboss([(-.39,1.85+band*.02),(-.34,1.883+band*.02),(-.26,1.853+band*.02),
+                (-.207,1.802+band*.02),(-.182,1.789+band*.02),(-.104,1.91+band*.02),(-.028,1.925+band*.02)],.007)
+    for inset in (0,.024):
+        emboss([(-.498+inset,1.848),(-.394+inset,1.611),(-.18,1.455+inset),(.015-inset,1.611),(.119-inset,1.871)],.009)
     # The same dark lacquer wraps all four feet, with a narrow coronet.
     for xx,yy,angle in [(.585,.744,.60),(-1.255,1.286,-.44)]:
         sign=1 if xx>0 else -1
         oval((xx,yy,.275*s),(.132,.103,.112),angle,black)
         oval((xx+sign*.077,yy+sign*.077*sin(angle),.275*s),(.032,.106,.113),angle,black)
-    line([(1.189,1.996,.173*s),(1.331,1.991,.197*s),(1.47,1.96,.128*s,.2)],.009,wood)
+
+    def strap(points,r):
+        # Fit each molded ridge to the head, even at the cheek hollow.
+        path=[]
+        for x0,y0 in points:
+            ok,hit,_,_=shell.ray_cast((x0,-1,y0),(0,1,0))
+            if ok:path.append((x0,y0,s*(abs(hit.y)+.005)))
+        if path[-1][0]>1.4:
+            _,hit,_,_=shell.ray_cast((2,0,path[-1][1]),(-1,0,0))
+            path.append((hit.x+.004,path[-1][1],0))
+            # Close the collar across the back of the neck.
+            y0=path[0][1]
+            for offset in (.15,.08,0):
+                ok,hit,_,_=shell.ray_cast((-1,-offset,y0),(1,0,0))
+                if ok:path.insert(0,(hit.x-.004,y0,s*offset))
+        else:
+            x0,y0,z0=path[0]
+            path.insert(0,(x0,y0+.025,z0*.81,.6))
+        line(path,r,aqua)
     for d in (-.012,.012):
-        line([(.362,2.346+d,.206*s),(.602,2.319+d,.332*s),(.944,2.281+d,.308*s),(1.146,2.235+d,.269*s),(1.345,2.176+d,.247*s),(1.462,2.211+d,.197*s),(1.534,2.247+d,.109*s),(1.548,2.255+d,0)],.023,aqua)
-    line([(.749,2.82,.272*s),(.802,2.58,.343*s),(1.041,2.246,.291*s)],.033,aqua)
-    oval((1.044,2.253,.3*s),(.052,.056,.019),0,trim)
-    oval((1.044,2.253,.319*s),(.029,.031,.007),0,aqua)
+        strap([(.301,2.357+d),(.394,2.348+d),(.591,2.327+d),(.8,2.306+d),
+               (.944,2.281+d),(1.04,2.246+d),(1.146,2.235+d),
+               (1.281,2.197+d),(1.345,2.176+d),(1.444,2.204+d),
+               (1.5,2.228+d),(1.538,2.251+d)],.022)
+    strap([(.719,2.821),(.752,2.708),(.802,2.58),(.917,2.41),(1.041,2.246)],.029)
+    _,junction,_,_=shell.ray_cast((1.044,-1,2.253),(0,1,0))
+    oval((1.044,2.253,(abs(junction.y)+.022)*s),(.052,.056,.019),0,trim)
+    oval((1.044,2.253,(abs(junction.y)+.041)*s),(.029,.031,.007),0,aqua)
     for xx,yy,zz in [(.637,2.662,.729),(-.748,1.444,.66),(.748,1.444,.66)]:
         line([(xx,yy,0),(xx,yy,zz*s)],.062,wood)
         oval((xx,yy,zz*s),(.062,.062,.008),0,wood)
         oval((xx,yy,(.336 if yy>2 else .459)*s),(.098,.098,.046),0,wood if yy>2 else black)
-for xx,yy in [(-.661,2.161),(.007,2.096)]:
-    oval((xx,yy,0),(.045,.019,.045),0,iron)
+for xx in (-.661,.007):
+    _,hit,_,_=seat.ray_cast((xx,0,3),(0,0,-1))
+    yy=hit.z+.005
+    oval((xx,yy,0),(.045,.024,.045),0,iron)
 join('Details')
 # Keep the tack on the shell as the neck narrows and the face bows.
 def smooth(t):
@@ -225,7 +299,11 @@ for name in ('Details','Seat','Pony'):
         # Keep wooden axles at the original C++ spring endpoints.
         keep=smooth((abs(z)-.45)/.18)
         vertex.co.y=z*(1-(.19+.055*neck)*(1-keep))
-        vertex.co.z=y+.077*trunk*(1-keep)-.179*face-.048*neck
+        # Dish the seat across and along its length, carrying the rivets
+        # and underlying back with it to avoid exposed cream through the seat.
+        bowl=math.exp(-((x+.247)/.325)**2-(z/.365)**2)
+        dish=(.238*bowl-.064*math.exp(-((x-.105)/.15)**2-(z/.35)**2))*smooth((y-1.56)/.43)
+        vertex.co.z=y-dish+.077*trunk*(1-keep)-.179*face-.048*neck
         vertex.co.x=x-.103*face-.053*neck
     mesh.update()
 
@@ -278,9 +356,20 @@ scene.camera.rotation_euler=(Vector((0,0,1.54))-scene.camera.location).to_track_
 scene.camera.data.lens=46
 scene.render.engine='CYCLES'
 scene.cycles.samples=12
-scene.render.resolution_x=880
-scene.render.resolution_y=720
+scene.render.resolution_x=1240
+scene.render.resolution_y=980
 scene.render.resolution_percentage=100
 scene.render.filepath=str(root/'artwork/studio-proof.png')
 b.ops.wm.save_as_mainfile(filepath=str(root/'artwork/Bluebell.blend'))
 b.ops.render.render(write_still=True)
+
+for label,location,target,lens in [
+    ('face',(3.22,-3.21,3.01),(.697,0,2.24),69),
+    ('seat',(.48,-2.86,4.15),(-.29,0,1.833),65)]:
+    scene.camera.location=location
+    scene.camera.rotation_euler=(Vector(target)-scene.camera.location).to_track_quat('-Z','Y').to_euler()
+    scene.camera.data.lens=lens
+    scene.render.resolution_x=800
+    scene.render.resolution_y=620
+    scene.render.filepath=str(root/f'artwork/{label}.png')
+    b.ops.render.render(write_still=True)
