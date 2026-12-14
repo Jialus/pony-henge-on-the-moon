@@ -40,7 +40,7 @@ function resize(){
   camera.updateProjectionMatrix();
 }
 function home(){
-  camera.position.copy(controls.target).add(vec(.73,.213,.68).normalize().multiplyScalar(Math.max(7.45,6.5/camera.aspect)));
+  camera.position.copy(controls.target).add(vec(.775,.351,.66).normalize().multiplyScalar(Math.max(8.05,6.5/camera.aspect)));
   controls.update();
 }
 resize();
@@ -150,7 +150,10 @@ function mount(x,s){
 
 // Object-space wear stays registered to the molding as it moves.
 function surface(material){
-  if(material.name==="Aged vinyl")material.roughness=.315;
+  if(material.name==="Aged vinyl"){
+    material.roughness=.225;
+    material.envMapIntensity=1.65;
+  }
   const enamel=material.name==='Enamel';
   const maple=material.name==='Beech';
   material.onBeforeCompile=shader=>{
@@ -175,7 +178,7 @@ function surface(material){
       ${enamel?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.12,.053),smoothstep(.77,.89,wear));':''}
       ${maple?'diffuseColor.rgb*=.86+.14*sin(localPoint.y*550.+wear*4.);':''}
     `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      roughnessFactor=clamp(roughnessFactor+.24*(wear-.5)+.13*(speckle-.5),.18,.96);`);
+      roughnessFactor=clamp(roughnessFactor+.16*(wear-.5)+.08*(speckle-.5),.14,.96);`);
   };
   material.customProgramCacheKey=()=>material.name;
 }

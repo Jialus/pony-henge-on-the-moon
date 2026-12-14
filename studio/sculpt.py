@@ -15,15 +15,15 @@ def mat(name,color,rough=.42,metal=0):
     shader.inputs['Roughness'].default_value=rough
     shader.inputs['Metallic'].default_value=metal
     return m
-cream=mat('Aged vinyl',(.91,.75,.56))
-aqua=mat('Pool blue',(.068,.48,.69),.36)
+cream=mat('Aged vinyl',(.91,.75,.56),.245)
+aqua=mat('Pool blue',(.035,.431,.71),.265)
 trim=mat('Piping',(.16,.65,.81))
 iron=mat('Nickel',(.56,.53,.46),.3,.86)
 black=mat('Bakelite',(.021,.014,.009),.31)
 wood=mat('Beech',(.63,.39,.18),.56)
 gold=mat('Faded straw',(.83,.65,.22))
 red=mat('Vermilion',(.61,.039,.012))
-blue=mat('Enamel',(.012,.265,.59),.27,.19)
+blue=mat('Enamel',(.009,.285,.72),.19,.19)
 def xyz(p):return Vector((p[0],-p[2],p[1]))
 def finish(o,m):
     o.data.materials.append(m)
@@ -88,14 +88,16 @@ for s in (-1,1):
     z=.275*s
     oval((.845,2.448,.161*s),(.27,.27,.164),-.5)
     oval((.771,2.874,.18*s),(.121,.192,.101),.42)
-    oval((.45,1.39,z),(.337,.441,.212),.68)
-    oval((.813,1.262,z),(.455,.181,.173),-.04)
-    oval((1.09,1.214,z),(.186,.181,.165))
-    oval((.913,1.018,z),(.351,.121,.122),.77)
-    oval((.674,.804,z),(.182,.114,.117),.58)
-    oval((-.75,1.477,z),(.334,.444,.218),.42)
-    oval((-.777,1.222,z),(.376,.154,.145),.34)
-    oval((-1.12,1.196,z),(.26,.112,.113),-.41)
+    # Shoulder, upper arm, flexed knee, tapering cannon and fetlock.
+    oval((.455,1.454,z),(.256,.373,.175),.57)
+    oval((.811,1.314,z),(.419,.145,.151),.093)
+    oval((1.142,1.333,z),(.157,.147,.142),-.19)
+    oval((.977,1.118,z),(.317,.097,.096),.87)
+    oval((.788,.899,z),(.129,.104,.103),.75)
+    oval((.676,.805,z),(.162,.084,.089),.6)
+    oval((-.75,1.483,z),(.296,.397,.173),.42)
+    oval((-.798,1.222,z),(.335,.135,.127),.31)
+    oval((-1.078,1.20,z),(.229,.091,.096),-.44)
 for i in range(-2,3):
     z=i*.064
     oval((-1.182,1.939,z),(.284,.188,.091),-.34)
@@ -103,7 +105,20 @@ for i in range(-2,3):
     oval((-1.453,1.563,z),(.101,.17,.074),-.33)
     oval((.486,2.57,z),(.155,.394,.083),-.62)
     oval((.324,2.279,z),(.107,.3,.081),-.24)
-shell=mold('Pony',.014)
+shell=mold('Pony',.011)
+# Press two rounded dimples into the muzzle. Use the tangent radius to
+# preserve a smooth lip around the recessed red paint.
+def nostril(x,y,z):
+    dx,dz=x-1.535,z-.185
+    return ((.82*dx-.572*dz)/.059)**2+((y-2.092)/.057)**2
+for v in shell.data.vertices:
+    x,z,y=v.co
+    if x<1.409 or abs(z)<.08 or abs(y-2.092)>.112:continue
+    q=nostril(x,y,abs(z))
+    depth=.053*math.exp(-1.56*q)-.006*math.exp(-8*(q-1)**2)
+    v.co.x-=.572*depth
+    v.co.y-=math.copysign(1,z)*.82*depth
+shell.data.update()
 # Airbrushed shading and faded markings in object space, carried into glTF.
 def paint(o,colors):
     attr=o.data.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT')
@@ -128,7 +143,14 @@ wash(.75*spot(.501,2.511,.267,.45)+.86*spot(.376,1.23,.425,.274)+.95*spot(-.83,1
 wash(.85*spot(.043,1.609,.4,.44),[.052,.47,.64])
 wash(spot(.718,2.972,.105,.136)*1.4,[.91,.033,.007])
 wash(spot(1.138,2.493,.133,.097),[.15,.081,.038])
-wash(spot(1.50,2.097,.103,.081),[.86,.079,.024])
+wash(1.16*spot(.606,1.319,.19,.124)+.72*spot(1.105,1.25,.141,.067)+.73*spot(.79,.903,.119,.051),[.65,.185,.025])
+wash(1.18*spot(-1.119,1.20,.118,.105),[.58,.172,.031])
+# Painted shadows follow the knee crease and the narrow lower leg.
+wash(1.18*spot(.79,1.29,.26,.102)+.94*spot(1.143,1.232,.149,.065)+.91*spot(.82,.941,.106,.073),[.57,.143,.013])
+wash(.78*spot(-1.087,1.211,.115,.08),[.52,.138,.018])
+q=nostril(x,y,z)
+wash(np.clip(1.65-q,0,1)*(x>1.409)*(z>.08),[.83,.022,.004])
+wash(.78*np.exp(-q*3)*(x>1.409)*(z>.08),[.068,.004,.002])
 wash(.55*spot(.719,.81,.115,.116)+.8*spot(-1.29,1.257,.123,.15),[.149,.098,.072])
 # Deposit grime in concave molding seams and vary the yellowed finish.
 mesh=shell.data
@@ -171,7 +193,11 @@ for s in (-1,1):
         line(path,.010,aqua)
     line([(-.521,1.843,.457*s),(-.421,1.591,.483*s),(-.18,1.448,.47*s),(.025,1.617,.486*s),(.125,1.86,.468*s)],.015,trim)
     oval((1.154,2.481,.258*s),(.097,.046,.021),-.55,black)
-    oval((1.511,2.102,.191*s),(.049,.042,.026),-.49,red)
+    # The same dark lacquer wraps all four feet, with a narrow coronet.
+    for xx,yy,angle in [(.585,.744,.60),(-1.255,1.286,-.44)]:
+        sign=1 if xx>0 else -1
+        oval((xx,yy,.275*s),(.132,.103,.112),angle,black)
+        oval((xx+sign*.077,yy+sign*.077*sin(angle),.275*s),(.032,.106,.113),angle,black)
     line([(1.189,1.996,.173*s),(1.331,1.991,.197*s),(1.47,1.96,.128*s,.2)],.009,wood)
     for d in (-.012,.012):
         line([(.362,2.346+d,.206*s),(.602,2.319+d,.332*s),(.944,2.281+d,.308*s),(1.146,2.235+d,.269*s),(1.345,2.176+d,.247*s),(1.462,2.211+d,.197*s),(1.534,2.247+d,.109*s),(1.548,2.255+d,0)],.023,aqua)
@@ -185,15 +211,43 @@ for s in (-1,1):
 for xx,yy in [(-.661,2.161),(.007,2.096)]:
     oval((xx,yy,0),(.045,.019,.045),0,iron)
 join('Details')
+# Keep the tack on the shell as the neck narrows and the face bows.
+def smooth(t):
+    t=max(0,min(1,t))
+    return t*t*(3-2*t)
+for name in ('Details','Seat','Pony'):
+    mesh=b.data.objects[name].data
+    for vertex in mesh.vertices:
+        x,z,y=vertex.co
+        neck=smooth((y-1.84)/.52)*smooth((x-.04)/.4)
+        trunk=smooth((y-1.22)/.23)*(1-smooth((y-1.82)/.45))
+        face=smooth((x-.78)/.72)*smooth((y-1.69)/.25)
+        # Keep wooden axles at the original C++ spring endpoints.
+        keep=smooth((abs(z)-.45)/.18)
+        vertex.co.y=z*(1-(.19+.055*neck)*(1-keep))
+        vertex.co.z=y+.077*trunk*(1-keep)-.179*face-.048*neck
+        vertex.co.x=x-.103*face-.053*neck
+    mesh.update()
+
 for s in (-1,1):
     a=s*1.78
-    line([(a,.054,-.92),(a,1.48,-.92),(a,1.738,-.882),(a,1.833,-.74),(a-.154*s,1.864,0),(a,1.833,.74),(a,1.738,.882),(a,1.48,.92),(a,.054,.92)],.054,blue)
+    # Two straight spans meet at a short radiused outward bend.
+    rail=line([(a,.054,-.92),(a,1.57,-.92),(a,1.763,-.875),
+               (a+.035*s,1.835,-.736),(a+.302*s,1.835,-.048),
+               (a+.312*s,1.835,0),(a+.302*s,1.835,.048),
+               (a+.035*s,1.835,.736),(a,1.763,.875),(a,1.57,.92),(a,.054,.92)],.049,blue)
+    for j in (1,3,4,6,7,9):
+        v=rail.data.splines[0].bezier_points[j]
+        if j in (1,4,7): v.handle_left_type='VECTOR'
+        else: v.handle_right_type='VECTOR'
     line([(-1.78,.242,.92*s),(-1.725,.083,.92*s),(-1.53,.054,.92*s),(1.53,.054,.92*s),(1.725,.083,.92*s),(1.78,.242,.92*s)],.054,blue)
     for t in (-1,1):
-        for h in (.375,.848,1.242,1.444):
-            oval((a,h,t*.968),(.034,.035,.023),0,black)
-            oval((a,h,t*.981),(.024,.024,.02),0,iron)
-        line([(a,.64,t*.92),(a,.723,t*.92)],.059,black)
+        for h in (.206,.815,1.136,1.444):
+            # Washer, shank and polished domed head point along the horse.
+            oval((a+.049,h,t*.92),(.009,.038,.038),0,black)
+            oval((a+.069,h,t*.92),(.029,.024,.024),0,iron)
+            oval((a+.096,h,t*.92),(.014,.029,.029),0,iron)
+            line([(a+.109,h-.012,t*.92),(a+.109,h+.012,t*.92)],.0025,black)
         line([(a,1.444,t*.92),(a-s*.087,1.444,t*.92)],.025,iron)
 join('Stand')
 b.ops.export_scene.gltf(filepath=str(root/'public/studio/bluebell.glb'),export_format='GLB',export_yup=True,export_vertex_color='ACTIVE')
@@ -221,7 +275,7 @@ light.rotation_euler=(Vector((0,0,1.4))-light.location).to_track_quat('-Z','Y').
 b.ops.object.camera_add(location=(6.3,-5.4,4.69))
 scene.camera=b.context.object
 scene.camera.rotation_euler=(Vector((0,0,1.54))-scene.camera.location).to_track_quat('-Z','Y').to_euler()
-scene.camera.data.lens=49
+scene.camera.data.lens=46
 scene.render.engine='CYCLES'
 scene.cycles.samples=12
 scene.render.resolution_x=880
