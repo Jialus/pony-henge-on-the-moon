@@ -21,7 +21,7 @@ trim=mat('Piping',(.16,.65,.81))
 iron=mat('Nickel',(.56,.53,.46),.3,.86)
 black=mat('Bakelite',(.021,.014,.009),.31)
 wood=mat('Beech',(.63,.39,.18),.56)
-gold=mat('Faded straw',(.83,.65,.22))
+gold=mat('Buttercup cloth',(.93,.726,.238),.78)
 red=mat('Vermilion',(.61,.039,.012))
 blue=mat('Enamel',(.009,.285,.72),.19,.19)
 def xyz(p):return Vector((p[0],-p[2],p[1]))
@@ -222,11 +222,47 @@ seat=mold('Seat',.01)
 def skirt_depth(x,y):
     ok,point,_,_=seat.ray_cast((x,-1,y),(0,1,0))
     return abs(point.y) if ok else .45
+# A single bound blanket wraps over the back. Its straight lower hems
+# sit below the saddle and the blue skirt covers the middle of each hem.
+def blanket(u,v):
+    x=-.779+.994*u
+    t=abs(v)
+    y=2.064-.485*t**2-.045*u
+    z=.461*sin(v*pi*.51)
+    # Ease the corners over the rump without rounding off the square edge.
+    z*=1-.075*u+.021*cos(2*pi*u)
+    # Conform the rear corner to the haunch before adding the binding.
+    if x<-.42:
+        ok,hit,_,_=shell.ray_cast((x,-z,3),(0,0,-1))
+        if ok and t<.62:
+            y=max(y,hit.z+.019)
+        ok,hit,_,_=shell.ray_cast((x,-1,y),(0,1,0))
+        if ok and t>=.62:
+            width=abs(hit.y)+.022
+            z=math.copysign(max(abs(z),width),z)
+    return (x,y,z)
+nx,nv=36,48
+padverts=[xyz(blanket(i/nx,2*j/nv-1)) for i in range(nx+1) for j in range(nv+1)]
+faces=[]
+for i in range(nx):
+    for j in range(nv):
+        k=i*(nv+1)+j
+        faces.append((k,k+1,k+nv+2,k+nv+1))
+padmesh=b.data.meshes.new('Woven saddle blanket')
+padmesh.from_pydata(padverts,[],faces)
+pad=b.data.objects.new('Blanket',padmesh)
+scene.collection.objects.link(pad)
+finish(pad,gold)
+thickness=pad.modifiers.new('Cloth thickness','SOLIDIFY')
+thickness.thickness=.021
+thickness.offset=0
+hem=pad.modifiers.new('Soft hem','BEVEL')
+hem.width=.007
+hem.segments=3
+for end in (0,1):
+    line([blanket(end,j/16) for j in range(-16,17)],.014,trim)
 for s in (-1,1):
-    oval((-.518,1.741,.423*s),(.305,.18,.044),-.07,gold)
-    line([(-.81,1.84,.32*s),(-.748,1.636,.416*s),(-.433,1.565,.437*s),(-.39,1.575,.383*s)],.017,trim)
-    for i in range(4):
-        line([(-.68+i*.039,1.644,.46*s),(-.72+i*.045,1.754,.464*s),(-.713+i*.049,1.797,.465*s)],.008,gold)
+    line([blanket(i/18,s) for i in range(19)],.014,trim)
     # Follow the skirt surface with nested molded scrolls and a double welt.
     def emboss(points,r):
         line([(x,y,s*(skirt_depth(x,y)-r*.32)) for x,y in points],r,aqua)
@@ -279,7 +315,8 @@ for s in (-1,1):
     for xx,yy,zz in [(.637,2.662,.729),(-.748,1.444,.66),(.748,1.444,.66)]:
         line([(xx,yy,0),(xx,yy,zz*s)],.062,wood)
         oval((xx,yy,zz*s),(.062,.062,.008),0,wood)
-        oval((xx,yy,(.336 if yy>2 else .459)*s),(.098,.098,.046),0,wood if yy>2 else black)
+        if yy>2:
+            oval((xx,yy,.336*s),(.098,.098,.046),0,wood)
 for xx in (-.661,.007):
     _,hit,_,_=seat.ray_cast((xx,0,3),(0,0,-1))
     yy=hit.z+.005
@@ -303,8 +340,19 @@ for name in ('Details','Seat','Pony'):
         # and underlying back with it to avoid exposed cream through the seat.
         bowl=math.exp(-((x+.247)/.325)**2-(z/.365)**2)
         dish=(.238*bowl-.064*math.exp(-((x-.105)/.15)**2-(z/.35)**2))*smooth((y-1.56)/.43)
-        vertex.co.z=y-dish+.077*trunk*(1-keep)-.179*face-.048*neck
-        vertex.co.x=x-.103*face-.053*neck
+        # Shorten along the bridge, then nod about the poll. Preserve the
+        # mouth and nostril rims by moving the tip almost rigidly.
+        head=smooth((x-.53)/.48)*smooth((y-1.66)/.28)
+        bridge=smooth((x-.98)/.51)
+        forward=x-.103*face-.053*neck
+        up=y-dish+.077*trunk*(1-keep)-.179*face-.048*neck
+        # Ease the compression around the orbit to retain the oblique eyelid.
+        orbit=math.exp(-((x-1.124)/.199)**2-((y-2.49)/.142)**2)
+        vertex.co.x=forward+head*(.208*(y-2.56)-.132*bridge-.023)+.44*(x-1.124)*orbit
+        vertex.co.z-=.069*smooth((y-2.52)/.49)*smooth((x-.36)/.33)
+
+        vertex.co.z=up+head*(-.086-.118*(x-1.1)+.184*bridge)
+
     mesh.update()
 
 for s in (-1,1):
@@ -364,6 +412,7 @@ b.ops.wm.save_as_mainfile(filepath=str(root/'artwork/Bluebell.blend'))
 b.ops.render.render(write_still=True)
 
 for label,location,target,lens in [
+    ('profile',(0,-6,2.25),(0,0,1.97),61),
     ('face',(3.22,-3.21,3.01),(.697,0,2.24),69),
     ('seat',(.48,-2.86,4.15),(-.29,0,1.833),65)]:
     scene.camera.location=location
