@@ -55,3 +55,15 @@ The C++ file defines the pony profile and damped suspension. Three.js builds mes
 zig c++ -target wasm32-freestanding -nostdlib -Wl,--no-entry -O3 -Wl,--export=build -Wl,--export=step -Wl,--export=height -Wl,--export=angle -Wl,--export=push -Wl,--export=settle blue-pony/pony.cpp -o public/blue-pony/pony.wasm
 npm run build
 ```
+
+## Blender study
+
+Open [Bluebell in the studio](https://jialus.github.io/pony-henge-on-the-moon/studio/) or visit `/studio/` locally. The page loads the Blender mesh and reuses the original C++ suspension in `public/blue-pony/pony.wasm`. The browser generates the four moving coils. The fixed frame is named Stand in the exported scene.
+
+To regenerate the model with Blender 4.4, run the following from the project root. This replaces the generated GLB, local Blender scene and still render. Save manual sculpt edits under a different name first.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P studio/sculpt.py
+```
+
+The editable scene and still are in `artwork/`. Only the GLB is needed at runtime.
