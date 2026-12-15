@@ -80,7 +80,7 @@ function maps(cloth) {
 }
 export const weave=new T.MeshPhysicalMaterial({...maps(true),roughness:.91,
   sheen:.6,sheenColor:0xb79982,side:T.DoubleSide});
-export const lumber=new T.MeshStandardMaterial({...maps(false),roughness:.414});
+export const lumber=new T.MeshStandardMaterial({color:0x835d51,roughness:.414});
 
 export function weather(m){
   m.onBeforeCompile=shader=>{
@@ -134,4 +134,11 @@ export function weather(m){
     `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       roughnessFactor=clamp(.222+.135*(dust-.42)+dirt*.48+rust*.5,.19,.88);`);
   };
+}
+
+export function fullTextures(){
+  if(lumber.map)return;
+  Object.assign(lumber,maps(false));
+  lumber.color.setHex(0xffffff);
+  lumber.needsUpdate=true;
 }

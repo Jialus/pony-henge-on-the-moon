@@ -8,9 +8,9 @@ export function initial(){
 export function endpoint(r,s){
   return [r.x+s*axle*Math.cos(r.a),r.y+s*axle*Math.sin(r.a)];
 }
-export function push(r,x){
-  r.vy=Math.max(-.82,r.vy-.67);
-  r.w=Math.max(-.63,Math.min(.63,r.w-.43*x));
+export function push(r,x,strength=1){
+  r.vy=Math.max(-.82,r.vy-.67*strength);
+  r.w=Math.max(-.63,Math.min(.63,r.w-.43*x*strength));
 }
 export function step(r,dt){
   let fx=-.51*r.vx,fy=-gravity-.53*r.vy,torque=-.37*r.w;

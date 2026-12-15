@@ -10,8 +10,7 @@ body {margin:0;background:#060910;color:#fff3da;font:13px system-ui;overflow:hid
 canvas {display:block;touch-action:none;cursor:grab}
 canvas:active {cursor:grabbing}
 header,footer {position:fixed;left:5%;right:5%;text-shadow:0 2px 6px #000;pointer-events:none}
-header {top:5%;display:flex;justify-content:space-between;align-items:start}
-h1 {font:normal clamp(36px,5vw,78px)/1 Georgia;margin:10px 0;letter-spacing:-.05em}
+header {top:5%;display:flex;justify-content:flex-end;align-items:start}
 small {color:#d4e5d6;letter-spacing:.2em;font-size:10px}
 a,button {pointer-events:auto;color:inherit;text-decoration:none;font:inherit}
 a {padding:8px}
@@ -24,7 +23,7 @@ button:hover {filter:brightness(1.2)}
 </head>
 <body>
 <canvas aria-label="Ivory spring pony wearing a plaid tie on the moon"></canvas>
-<header><div><small>LUNAR STUDIES &nbsp; / &nbsp; 04</small><h1>Pearl</h1></div><a href="../">← Full playground</a></header>
+<header><a href="../">← Full playground</a></header>
 <footer><span id="hint" role="status">Loading the sculpture…</span>
 <div><button id="push" disabled>Give a push</button> <button id="reset">Reset</button></div></footer>
 <script type="module" src="./scene.js"></script>
