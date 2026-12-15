@@ -4,6 +4,23 @@ import { createRideState, kickRide, stepRide } from '../src/ride-physics.js';
 import { createPonyHenge } from '../src/ponyhenge.js';
 import { setupRides } from '../src/rides.js';
 
+test('rocker head and tail pushes stay bounded and mirror each other', () => {
+  const head = createRideState('rocker');
+  const tail = createRideState('rocker');
+  for (let i = 0; i < 12; i++) {
+    kickRide(head, -1.2);
+    kickRide(tail, 1.2);
+  }
+  assert.equal(head.angularVelocity, -.45);
+  assert.equal(tail.angularVelocity, .45);
+  for (let i = 0; i < 120 * 35; i++) {
+    stepRide(head, 1 / 120);
+    stepRide(tail, 1 / 120);
+    assert.ok(Math.abs(head.tilt + tail.tilt) < 1e-8);
+  }
+  assert.ok(!head.active && !tail.active);
+});
+
 test('a push rises, returns, and settles at rest', () => {
   const state = createRideState();
   kickRide(state);

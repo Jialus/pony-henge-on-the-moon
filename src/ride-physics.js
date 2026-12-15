@@ -5,7 +5,7 @@ export function createRideState(type = 'spring') {
 }
 export function kickRide(state, strength = 1) {
   if (state.type !== 'spring') {
-    state.angularVelocity = Math.min(state.angularVelocity + 0.24 * strength, 0.45);
+    state.angularVelocity = Math.max(-0.45, Math.min(state.angularVelocity + 0.24 * strength, 0.45));
     state.active = true;
     return;
   }

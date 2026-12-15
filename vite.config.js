@@ -10,6 +10,6 @@ const modelVersion = createHash('sha256')
 export default defineConfig({
   define: { __BLUEBELL_VERSION__: JSON.stringify(modelVersion) },
   // Relative assets work under a GitHub Pages repository subdirectory.
-  build: { rollupOptions: { input: ['index.html', 'blue-pony/index.html', 'studio/index.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'blue-pony/index.html', 'studio/index.html', 'rocker/index.html', 'jade/index.html'] } },
   base: './',
 });
