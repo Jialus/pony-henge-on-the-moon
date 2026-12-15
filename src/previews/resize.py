@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as folder:
         start = view.get('byteOffset', 0)
         path = Path(folder) / ('src.' + image['mimeType'].split('/')[-1])
         path.write_bytes(blob[start:start+view['byteLength']])
-        subprocess.run(['sips', '-Z', '512', str(path)], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(['sips', '-Z', '1024', str(path)], check=True, stdout=subprocess.DEVNULL)
         resized = path.read_bytes()
         view.update(byteOffset=len(blob), byteLength=len(resized))
         blob.extend(resized)

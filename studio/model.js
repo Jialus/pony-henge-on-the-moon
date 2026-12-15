@@ -1,4 +1,3 @@
-import {skin,detail} from '../src/detail.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as T from 'three';
 
@@ -76,28 +75,14 @@ export async function Bluebell(scene,base='./',preview){
       WebAssembly.instantiate(bytes,{env:{oval(){},sweep(){},suspension(){},sinf:Math.sin,cosf:Math.cos}}))
   ]);
   const wasm=physics.instance.exports;
-  function split(asset,full){
-    const moving=new T.Group(),fixed=new T.Group();
-    asset.scene.traverse(o=>{
-      if(!o.isMesh)return;
-      o.castShadow=o.receiveShadow=true;
-      if(full)surface(o.material);
-    });
-    for(const component of [...asset.scene.children]){
-      (component.name==='Stand'?fixed:moving).add(component);
-    }
-    return {moving,fixed};
-  }
-  const low=split(model,!preview);
-  const changeBody=skin(body,low.moving),changeFrame=skin(frame,low.fixed);
-  const upgrade=detail(async()=>{
-    const high=split(await original(),true);
-    return active=>{
-      const parts=active?high:low;
-      changeBody(parts.moving);
-      changeFrame(parts.fixed);
-    };
+  model.scene.traverse(o=>{
+    if(!o.isMesh)return;
+    o.castShadow=o.receiveShadow=true;
+    surface(o.material);
   });
+  for(const component of [...model.scene.children]){
+    (component.name==='Stand'?frame:body).add(component);
+  }
   for(const x of [-1,1])for(const s of [-1,1])mount(x,s);
   const axis=vec(1,0,0),delta=vec();
   function pose(lift=0,pitch=0){
@@ -114,5 +99,5 @@ export async function Bluebell(scene,base='./',preview){
     }
   }
   pose();
-  return {upgrade,body,wasm,pose,module:physics.module};
+  return {body,wasm,pose,module:physics.module};
 }

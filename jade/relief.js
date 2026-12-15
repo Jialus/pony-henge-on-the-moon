@@ -2,9 +2,9 @@ import * as T from 'three';
 
 // Draw the mould's scrolls in the side elevation, then differentiate the height
 // field so the highlights respond to the actual light instead of a painted tint.
-export function emboss(mesh){
+export function reliefMap(){
   const size=1024;
-  const plate=document.createElement('canvas');
+  const plate=typeof document==='undefined'?new OffscreenCanvas(size,size):document.createElement('canvas');
   plate.width=plate.height=size;
   const ctx=plate.getContext('2d');
   ctx.setTransform(size,0,0,-size,.76*size,2.1*size);
@@ -62,7 +62,7 @@ export function emboss(mesh){
   tendril(-.609,1.76,.052,.46,1);
   tendril(-.51,1.727,.036,.94,-1);
   // Soften the tooling into the cast instead of leaving individual stamp edges.
-  const softened=document.createElement('canvas');
+  const softened=typeof document==='undefined'?new OffscreenCanvas(size,size):document.createElement('canvas');
   softened.width=softened.height=size;
   const blur=softened.getContext('2d');
   blur.fillStyle='#000';
@@ -87,6 +87,10 @@ export function emboss(mesh){
   map.minFilter=T.LinearMipmapLinearFilter;
   map.anisotropy=8;
   map.needsUpdate=true;
+  return map;
+}
+
+export function emboss(mesh,map){
   const pos=mesh.geometry.attributes.position;
   const uv=new T.BufferAttribute(new Float32Array(pos.count*2),2);
   for(let i=0;i<pos.count;i++)uv.setXY(i,pos.getX(i)+.76,pos.getY(i)-1.1);

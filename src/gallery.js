@@ -6,7 +6,7 @@ import {Bluebell} from '../studio/model.js';
 import {Pearl} from '../jade/model.js';
 import {step,push} from '../jade/suspension.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {skin,detail} from './detail.js';
+import {projectShadows} from './project-shadows.js';
 
 const previews=import.meta.glob('./previews/*.glb',{query:'?url',import:'default',eager:true});
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -26,19 +26,16 @@ const sites=[
   ['Chestnut',-10.2,-3.4,.16],['Valentine',-3.4,7.6,Math.PI+.48],
   ['Pearl',1.6,-11,Math.PI+.25],['Bluebell',8.1,2.2,-.94]
 ];
-const {scene,controls,camera,canvas,renderer,sun,vec}=lunarScene({gallery:sites});
+const {scene,controls,camera,canvas,renderer,sun,vec,floor,stones}=lunarScene({gallery:sites});
 scene.background=new T.Color(0x050609);
-scene.fog=new T.FogExp2(0x141621,.007);
-scene.environmentIntensity=.23;
+scene.fog=new T.FogExp2(0x181715,.005);
+scene.environmentIntensity=.48;
 sun.position.set(-27,12,7);
-sun.color.set(0xffe3c3);
+sun.color.set(0xfff2df);
 sun.intensity=4.45;
-Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,far:60});
-sun.shadow.camera.updateProjectionMatrix();
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.normalBias=.018;
-sun.shadow.radius=1.75;
-camera.near=.18;
+renderer.shadowMap.enabled=false;
+sun.castShadow=false;
+camera.near=.28;
 camera.updateProjectionMatrix();
 controls.enableZoom=false;
 controls.minDistance=1;
@@ -58,19 +55,19 @@ async function mount(item){
   if(name==='Bluebell'){
     // The compiled push has fixed force. Superpose a quiet suspension
     // response without scaling or resetting the visitor's existing motion.
-    const {wasm,pose,module,upgrade}=await Bluebell(root,'./',proxy);
+    const {wasm,pose,module,body}=await Bluebell(root,'./',proxy);
     const drift=new WebAssembly.Instance(module,{env:{
       oval(){},sweep(){},suspension(){},sinf:Math.sin,cosf:Math.cos
     }}).exports;
-    return {upgrade,
+    return {pivot:body.parent,
       kick(x,power){(power<.5?drift:wasm).push(x)},
       tick(dt){wasm.step(dt);drift.step(dt)},
       pose(){pose(.16*drift.height(),.24*drift.angle())}
     };
   }
   if(name==='Pearl'){
-    const {ride,pose,cloth,upgrade}=await Pearl(root,proxy);
-    return {upgrade,kick:(x,power)=>push(ride,x,Math.min(power,1)),tick(dt){
+    const {ride,pose,cloth,body}=await Pearl(root,proxy);
+    return {pivot:body.parent,kick:(x,power)=>push(ride,x,Math.min(power,1)),tick(dt){
       step(ride,dt);
       cloth.forEach(b=>b.step(ride,dt));
     },pose};
@@ -78,15 +75,20 @@ async function mount(item){
   const heart=name==='Valentine';
   async function asset(source){
     const {scene:model}=await (source??loader.loadAsync(heart?valentine:chestnut));
-    const finish=heart&&!source?(await import('../valentine/surface.js')).finish:null;
+    const finish=heart?(await import('../valentine/surface.js')).finish:null;
+    let lens;
     model.traverse(o=>{
       if(!o.isMesh)return;
       o.castShadow=o.receiveShadow=true;
       const m=o.material;
-      if(source&&heart){
-        if(m.name==='Amber resin')m.transmission=0;
-        if(m.name==='Seafoam canvas')m.color.setHex(0x93b2a9);
-      }else if(heart)finish(m,o);
+      if(heart){
+        finish(m,o);
+        // Preserve the modeled backing without refracting the entire basin.
+        if(o.material.name==='Amber resin'){
+          lens??=Object.assign(o.material.clone(),{transmission:0,transparent:true,opacity:.4,depthWrite:false});
+          o.material=lens;
+        }
+      }
       else if(m.map){
         const worn=m.name==='Worn pine';
         m.normalMap=null;
@@ -100,15 +102,10 @@ async function mount(item){
     });
     return model;
   }
-  const model=new T.Group();
-  const low=await asset(proxy),show=skin(model,low);
-  const upgrade=detail(async()=>{
-    const high=proxy?await asset():low;
-    return active=>show(active?high:low);
-  });
+  const model=await asset(proxy);
   root.add(model);
   const ride=createRideState('rocker'),radius=heart?3.83:6;
-  return {upgrade,kick:(x,power)=>kickRide(ride,(x<0?1:-1)*power),
+  return {pivot:model,kick:(x,power)=>kickRide(ride,(x<0?1:-1)*power),
     tick:dt=>stepRide(ride,dt),pose(){
       const a=ride.tilt;
       model.rotation.z=a;
@@ -146,13 +143,6 @@ function visit(i,close=true,instant=false){
   focused=close;
   zoom=1;
   select(i);
-  if(close){
-    const item=rides[current];
-    item.upgrade().then(toggle=>{
-      item.toggle=toggle;
-      if(focused&&rides[current]===item)toggle(true);
-    }).catch(error=>console.warn('Keeping preview',item.name,error));
-  }
   const {target,eye}=framing();
   controls.enableDamping=false;
   controls.update();
@@ -163,11 +153,12 @@ function visit(i,close=true,instant=false){
   flight={path,from,start,target,eye,time:0,duration:Math.min(2.4,1+span*.038),lift:Math.min(6,span*.21),arrive:!instant};
   controls.enabled=false;
   hover=null;
-  if(instant||reduce)travel(5);
+  if(instant||reduce){flight.time=flight.duration;travel(0)}
 }
 function travel(dt){
   const f=flight;
-  f.time+=dt;
+  // A missed frame should not jump the camera across the basin.
+  f.time+=Math.min(dt,.065);
   const t=Math.min(1,f.time/f.duration),u=t*t*(3-2*t);
   controls.target.lerpVectors(f.start,f.target,u);
   if(f.path){
@@ -182,7 +173,6 @@ function travel(dt){
     controls.enabled=true;
     controls.update();
     const item=rides[current];
-    for(const other of rides)if(!focused||other!==item)other.toggle?.(false);
     if(f.arrive&&focused&&!reduce&&item.kick&&clock-item.last>3)nudge(item,.34,.32);
   }
 }
@@ -195,6 +185,10 @@ await Promise.all(rides.map(async item=>Object.assign(item,await mount(item)))).
   $('status').textContent='A pony could not load. Refresh to retry.';
   throw e;
 });
+const drawShadows=projectShadows(renderer,scene,sun,rides,floor,stones);
+rides.forEach(r=>r.pose());
+drawShadows();
+renderer.render(scene,camera);
 document.querySelector('header').inert=false;
 $('status').textContent='Tap to play · Choose Focus to approach';
 setTimeout(()=>$('status').style.opacity=0,4500);
@@ -263,7 +257,7 @@ canvas.addEventListener('pointermove',e=>{
       if(d&&pinch)dolly(Math.log(pinch/d),(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
       pinch=d;
     }
-  }else if(e.pointerType==='mouse')hover=e;
+  }else if(!focused&&e.pointerType==='mouse')hover=e;
 });
 function release(e){
   fingers.delete(e.pointerId);
@@ -284,7 +278,7 @@ renderer.setAnimationLoop(time=>{
   const wall=Math.max(0,(time-last)/1000);
   const dt=Math.min(.1,wall);
   last=time;clock+=dt;elapsed+=dt;
-  if(hover&&!flight){
+  if(hover&&!flight&&!focused){
     const hit=pick(hover.clientX,hover.clientY);
     canvas.style.cursor=hit?'pointer':'grab';
     if(hit&&!focused&&hit.i!==current)select(hit.i);
@@ -301,5 +295,6 @@ renderer.setAnimationLoop(time=>{
   }
   rides.forEach(r=>r.pose());
   if(flight)travel(wall);else controls.update();
+  drawShadows();
   renderer.render(scene,camera);
 });

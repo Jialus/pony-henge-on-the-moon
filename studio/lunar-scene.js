@@ -1,7 +1,7 @@
 import { basin,noise } from '../src/basin.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {moonlight,contactShade,stableGround} from './moonlight.js';
 
 export function lunarScene({
   targetHeight=1.58, direction=[.775,.351,.66], distance=8.05, width=6.5,
@@ -15,12 +15,8 @@ export function lunarScene({
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(40,1,.03,500);
   const vec = (x,y,z) => new T.Vector3(x,y,z);
-  const pmrem = new T.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room).texture;
-  scene.environmentIntensity = .29;
-  room.dispose();
-  pmrem.dispose();
+  scene.environment=moonlight(renderer);
+  scene.environmentIntensity=.4;
   const sun = new T.DirectionalLight(0xfff2df,3.75);
   sun.position.set(-2,6,4);
   sun.castShadow = true;
@@ -28,9 +24,8 @@ export function lunarScene({
   Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.2,far:24});
   sun.shadow.camera.updateProjectionMatrix();
   Object.assign(sun.shadow,{radius:2.3,normalBias:.006,bias:-.00012});
-  const rim = new T.DirectionalLight(0xa2ceff,gallery ? .52 : .92);
-  rim.position.set(2,3,-5);
-  scene.add(sun,rim);
+  const bounce=new T.HemisphereLight(0xede9e1,0xffe9d4,gallery?.43:.38);
+  scene.add(sun,bounce);
   const controls = new OrbitControls(camera,canvas);
   controls.enablePan=false;
   controls.enableDamping=true;
@@ -105,14 +100,16 @@ export function lunarScene({
     const contact=gallery?1:Math.max(0,Math.abs(x)-contactLength)**2+(Math.abs(z)-railSpacing)**2;
     const value=(.7+.3*random()+.12*Math.sin(x*4)*Math.cos(z*5))*(1-.67*Math.exp(-47*contact));
     const shade=gallery?(.77+.22*noise(x*.41,z*.41)+.14*noise(2*x,2*z)+.18*random()):value;
-    tint.push(shade,shade,shade);
+    const tone=gallery?shade*contactShade(gallery,x,z):shade;
+    tint.push(tone,tone,tone);
   }
   ground.setAttribute('color',new T.Float32BufferAttribute(tint,3));
   ground.computeVertexNormals();
-  const floor=new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,color:gallery?0x79797d:0x74747a,map:dust,bumpMap:dust,bumpScale:gallery ? .24 : .1,roughness:1}));
+  const floor=new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,color:gallery?0x797775:0x74747a,map:dust,bumpMap:dust,bumpScale:gallery ? .13 : .1,roughness:1}));
+  floor.material.onBeforeCompile=stableGround;
   floor.receiveShadow=true;
   scene.add(floor);
-  const stones=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x63646a,flatShading:true}),gallery?9200:3100);
+  const stones=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({color:0x656360,flatShading:true}),gallery?9200:3100);
   const rock=new T.Object3D();
   const clusters=gallery?Array.from({length:85},()=>[random()*54-27,random()*54-27]):[];
   for(let i=0;i<stones.count;i++){
@@ -138,6 +135,6 @@ export function lunarScene({
     const a=random()*6.283,y=random(),d=Math.sqrt(1-y*y);
     stars.push(vec(d*Math.sin(a),y,d*Math.cos(a)).multiplyScalar(190));
   }
-  scene.add(new T.Points(new T.BufferGeometry().setFromPoints(stars),new T.PointsMaterial({size:1.35,sizeAttenuation:false,color:0xadbdd9,fog:!gallery})));
-  return {scene,camera,controls,canvas,renderer,home,vec,sun};
+  scene.add(new T.Points(new T.BufferGeometry().setFromPoints(stars),new T.PointsMaterial({size:1.35,sizeAttenuation:false,color:0xc3c1bc,fog:!gallery})));
+  return {scene,camera,controls,canvas,renderer,home,vec,sun,floor,stones};
 }

@@ -4,10 +4,10 @@ set -eu
 preview(){
   input=$1
   shift
-  gltfpack -i "$input" -o "src/previews/${input##*/}" -cc -ce ext -si 0.14 -se 0.004 -km -vtf "$@"
+  gltfpack -i "$input" -o "src/previews/${input##*/}" -cc -ce ext -si 0.20 -se 0.0015 -kv -km -vtf -kn -vpf "$@"
 }
-preview public/studio/bluebell.glb -kn
-preview jade/pearl.glb -kn -vpf
+preview public/studio/bluebell.glb
+preview jade/pearl.glb
 temp=$(mktemp -d)
 for asset in valentine/valentine.glb rocker/chestnut.glb; do
   packed="$temp/${asset##*/}"

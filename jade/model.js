@@ -1,4 +1,3 @@
-import {skin,detail} from '../src/detail.js';
 import { emboss } from './relief.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -11,23 +10,12 @@ import url from './pearl.glb?url';
 
 export async function Pearl(scene,preview){
   const vec=(...args)=>new T.Vector3(...args);
-  const body=new T.Group();
-  async function asset(source){
-    const {scene:model}=await (source??new GLTFLoader().loadAsync(url));
-    if(!source)fullTextures();
-    model.traverse(o=>{
-      if(!o.isMesh)return;
-      o.castShadow=o.receiveShadow=true;
-      if(source)return;
-      if(o.name==='Embossed_skirts')emboss(o);
-      if(o.material.name==='White jade'||o.material.name.startsWith('Worn dowel'))weather(o.material);
-    });
-    return model;
-  }
-  const low=await asset(preview),show=skin(body,low);
-  const upgrade=detail(async()=>{
-    const high=await asset();
-    return active=>show(active?high:low);
+  const [{scene:body},relief]=await Promise.all([preview??new GLTFLoader().loadAsync(url),fullTextures()]);
+  body.traverse(o=>{
+    if(!o.isMesh)return;
+    o.castShadow=o.receiveShadow=true;
+    if(o.name==='Embossed_skirts')emboss(o,relief);
+    if(o.material.name==='White jade'||o.material.name.startsWith('Worn dowel'))weather(o.material);
   });
   const pivot=new T.Group();
   scene.add(pivot);
@@ -195,5 +183,5 @@ export async function Pearl(scene,preview){
 
   }
   reset();
-  return {upgrade,body,ride,cloth,pose,reset};
+  return {body,ride,cloth,pose,reset};
 }
