@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {lunarScene} from '../studio/lunar-scene.js';
 import {Bluebell} from '../studio/model.js';
 import {Pearl} from '../jade/model.js';
-import {step,push} from '../jade/suspension.js';
+import {initial,step,push} from '../jade/suspension.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {projectShadows} from './project-shadows.js';
 
@@ -24,7 +24,8 @@ import {createRideState,kickRide,stepRide} from './ride-physics.js';
 
 const sites=[
   ['Chestnut',-10.2,-3.4,.16],['Valentine',-3.4,7.6,Math.PI+.48],
-  ['Pearl',1.6,-11,Math.PI+.25],['Bluebell',8.1,2.2,-.94]
+  ['Pearl',-3.8,-11,Math.PI+.25],['Bluebell',9.55,.25,-.94],
+  ['Confetti',3.55,6.45,Math.PI+.37],['Button',-.65,.65,-.51]
 ];
 const {scene,controls,camera,canvas,renderer,sun,vec,floor,stones}=lunarScene({gallery:sites});
 scene.background=new T.Color(0x050609);
@@ -51,6 +52,38 @@ const rides=sites.map(([name,x,z,yaw])=>{
 });
 async function mount(item){
   const {root,name}=item;
+  if(name==='Confetti'){
+    const {makeConfetti}=await import('../confetti/model.js');
+    const pivot=new T.Group(),ride=initial();
+    const {cloth}=await makeConfetti(root,pivot,ride);
+    root.add(pivot);
+    let moving=true;
+    return {pivot,kick(x,power){push(ride,x,power);moving=true},
+      tick(dt){if(moving){step(ride,dt);cloth.step(dt)}},
+      pose(){
+        if(!moving)return;
+        pivot.position.set(ride.x,ride.y,0);
+        pivot.rotation.z=ride.a;
+        cloth.draw();
+        moving=cloth.active()||Math.abs(ride.vy)+Math.abs(ride.w)+Math.abs(ride.vx)>1e-6;
+      }};
+  }
+  if(name==='Button'){
+    const {makeButton}=await import('../button/model.js');
+    const pivot=new T.Group(),ride=createRideState('rocker');
+    const {lag,pile}=await makeButton(pivot);
+    root.scale.setScalar(.78);
+    root.add(pivot);
+    return {pivot,kick:(x,power)=>kickRide(ride,(x<0?1:-1)*power),
+      tick(dt){stepRide(ride,dt);lag.value+=(-ride.angularVelocity*.21-lag.value)*dt*7},
+      pose(){
+        const a=ride.tilt;
+        pivot.rotation.z=a;
+        pivot.position.set(6*(Math.sin(a)-a),6*(1-Math.cos(a)),0);
+        const near=1-T.MathUtils.smoothstep(camera.position.distanceTo(root.position),7,16);
+        pile.geometry.setDrawRange(0,3*Math.floor((.08+.92*near)*pile.geometry.attributes.position.count/3));
+      }};
+  }
   const proxy=await preview(name);
   if(name==='Bluebell'){
     // The compiled push has fixed force. Superpose a quiet suspension
@@ -127,14 +160,15 @@ function nudge(item,x,power){
 }
 function framing(){
   const item=rides[current];
-  const target=focused?item.root.position.clone().add(vec(0,1.49,0)):vec(0,1.35,1);
+  const scale=item.root.scale.x;
+  const target=focused?item.root.position.clone().add(vec(0,1.49*scale,0)):vec(0,1.35,1);
   const offset=camera.position.clone().sub(controls.target);
   const heading=Math.atan2(offset.x,offset.z);
   const azimuth=focusHeading(item.name,item.root.rotation.y,heading);
   const direction=focused?vec(Math.sin(azimuth),Math.tan(T.MathUtils.degToRad(19)),Math.cos(azimuth))
     :camera.aspect<.83?vec(.26,.35,1):vec(.015,.168,1);
 
-  const distance=focused?Math.max(7.44,9.1/camera.aspect):camera.aspect<.83?Math.max(32,32/camera.aspect):Math.max(24,36/camera.aspect);
+  const distance=focused?scale*Math.max(7.44,9.1/camera.aspect):camera.aspect<.83?Math.max(32,32/camera.aspect):Math.max(24,36/camera.aspect);
   return {target,eye:target.clone().addScaledVector(direction.normalize(),distance),distance};
 }
 function visit(i,close=true,instant=false){
@@ -179,7 +213,7 @@ function travel(dt){
 let hover;
 visit(1,false,true);
 document.querySelector('header').inert=true;
-// Paint the basin while the four compact meshes decode.
+// Paint the basin while the rides decode.
 renderer.render(scene,camera);
 await Promise.all(rides.map(async item=>Object.assign(item,await mount(item)))).catch(e=>{
   $('status').textContent='A pony could not load. Refresh to retry.';

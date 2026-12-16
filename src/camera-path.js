@@ -3,12 +3,12 @@ import {MathUtils,Spherical} from 'three';
 const radians=MathUtils.degToRad;
 const shortest=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-// Compensate for the different site rotations so the four standard views
+// Compensate for the different site rotations so the standard views
 // share a narrow heading range. After an orbit, choose the nearer cheek.
 export function focusHeading(name,yaw,heading){
   const front=yaw+(name==='Valentine'?-1:1)*Math.PI/2;
   const side=shortest(heading-front)<0?-1:1;
-  const angle={Bluebell:48,Chestnut:16,Valentine:9,Pearl:9}[name];
+  const angle={Confetti:24,Button:30,Bluebell:48,Chestnut:16,Valentine:9,Pearl:9}[name];
   const preferred=front+side*radians(90-angle);
   return heading+shortest(preferred-heading);
 }

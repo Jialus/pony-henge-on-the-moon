@@ -42,7 +42,7 @@ export function contactShade(sites,x,z){
   }
   return 1;
 }
-const footprints={Valentine:[.609,.32],Chestnut:[.793,.32],Bluebell:[.92,1.78],Pearl:[1.19,1.85]};
+const footprints={Confetti:[.47,1.04],Button:[.726*.78,.25],Valentine:[.609,.32],Chestnut:[.793,.32],Bluebell:[.92,1.78],Pearl:[1.19,1.85]};
 
 // Fix the PCF disk orientation on the ground so a pan doesn't re-randomize
 // the penumbra each pixel. Keep the change local to this material.
