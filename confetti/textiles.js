@@ -263,7 +263,7 @@ export function textiles(root,body,ride){
       speedAt[1]-=.61*impulse;
       for(let i=1;i<=4;i++){
         const bend=flow[i-1]+flow[Math.min(i+1,4)]-2*flow[i];
-        speedAt[i]+=(38*bend-1.62*flow[i]-1.18*speedAt[i])*dt;
+        speedAt[i]+=(38*bend-(ride.gravity??1.62)*flow[i]-(ride.gravity?2.2:1.18)*speedAt[i])*dt;
       }
       for(let i=1;i<=4;i++)flow[i]+=speedAt[i]*dt;
       h+=(-23*lag.value-3.5*h)*dt+.42*impulse;

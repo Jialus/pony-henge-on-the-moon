@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Somewhere, It Is Still Summer · Pony Henge</title>
+<style>
+html,body{margin:0;background:#091426;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+details{position:fixed;top:18px;right:20px;color:#e3decb;font:16px Georgia,serif;text-shadow:0 1px 5px #000}
+summary{cursor:pointer;text-align:right;list-style:none;padding:9px;font-style:italic}
+summary::-webkit-details-marker{display:none}
+form{background:#121916eb;padding:18px;border:1px solid #d8cfa82e;border-radius:10px;width:min(240px,70vw);max-height:65dvh;overflow:auto}
+label{display:grid;grid-template-columns:1fr auto;gap:5px;margin-bottom:14px}
+input{grid-row:2;grid-column:1/3;width:100%;accent-color:#c3b997}
+output,button{font:13px system-ui;color:#bdb9a6}
+button{cursor:pointer;background:none;border:0;padding:4px 0}
+fieldset{border:0;border-top:1px solid #c3b99738;margin:0;padding:14px 0 0}
+legend{color:#c3b997;font-style:italic;padding:0 8px 0 0}
+label:has([type=color]){grid-template-columns:1fr 36px 65px;align-items:center}
+input[type=color]{grid-area:auto;width:34px;height:24px;background:none;border:none;padding:0;cursor:pointer}
+form{overscroll-behavior:contain;scrollbar-color:#706c5e transparent}
+#crickets{font:italic 16px Georgia,serif;color:#ebe0bd;margin-bottom:16px;text-align:left}
+#crickets:hover{text-decoration:underline}
+</style>
+<canvas aria-label="Somewhere, It Is Still Summer. A moonlit meadow with fireflies. Tap a pony to set it in motion. Drag or use the arrow keys to look around."></canvas>
+<details><summary>☾ Atmosphere</summary>
+<a href="./torch.html" style="color:inherit;display:block;text-align:right;padding:10px">Explore by torchlight ↗</a>
+<form>
+<button type="button" id="crickets" title="Apply saved atmosphere">When the Crickets Fall Silent</button>
+<button type="reset">Reset all</button></form></details>
+<script type="module" src="./main.js"></script></html>

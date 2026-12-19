@@ -3,7 +3,7 @@ import {maps} from './textures.js';
 import {reliefMap} from './relief.js';
 import {textureJob} from '../src/texture-job.js';
 
-export const weave=new T.MeshPhysicalMaterial({...maps(true),roughness:.91,
+export const weave=new T.MeshPhysicalMaterial({roughness:.91,
   sheen:.6,sheenColor:0xb79982,side:T.DoubleSide});
 export const lumber=new T.MeshStandardMaterial({color:0x835d51,roughness:.414});
 
@@ -63,9 +63,14 @@ export function weather(m){
 
 let textures;
 export async function fullTextures(){
-  textures??=textureJob('pearl',()=>({...maps(false),relief:reliefMap()}));
-  const {map,normalMap,relief}=await textures;
+  textures??=Promise.all([
+    textureJob('pearl',()=>({...maps(false),relief:reliefMap()})),
+    textureJob('weave',()=>maps(true))
+  ]);
+  const [{map,normalMap,relief},fabric]=await textures;
   if(!lumber.map){
+    Object.assign(weave,fabric);
+    weave.needsUpdate=true;
     Object.assign(lumber,{map,normalMap});
     lumber.color.setHex(0xffffff);
     lumber.needsUpdate=true;

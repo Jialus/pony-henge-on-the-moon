@@ -142,10 +142,10 @@ function blade(scene,length,width,short){
         p.copy(anchor).add(point(short?0:.011*i,-i*ds*.91,short?-.009*i:0));
         prev[i].copy(p);
       }
-      vel.subVectors(p,prev[i]).multiplyScalar(Math.exp(-4.3*dt));
+      vel.subVectors(p,prev[i]).multiplyScalar(Math.exp(-(r.gravity?5.4:4.3)*dt));
       prev[i].copy(p);
       p.add(vel);
-      p.y-=1.62*dt*dt;
+      p.y-=(r.gravity??1.62)*dt*dt;
       p.z+=dt*dt*((short?-.414:-.127)-p.z)*12;
     }
     // Bend resistance spreads an impulse along the heavy folded cloth.

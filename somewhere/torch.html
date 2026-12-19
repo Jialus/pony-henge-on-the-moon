@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>After Hours · Pony Henge</title><link rel="icon" href="data:,">
+<style>
+body{margin:0;background:black;color:#d5c8a8;font:italic 17px Georgia,serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:none}
+header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;padding:20px 4vw;pointer-events:none;text-shadow:0 2px 6px black}
+header{top:0;justify-content:space-between}
+a,button{color:inherit;text-decoration:none;pointer-events:auto;opacity:.74;padding:10px;background:none;border:0;font:inherit;cursor:pointer}
+a:hover,button:hover{opacity:1}
+footer{bottom:2vh;flex-direction:column;gap:14px;text-align:center}
+#note{transition:opacity 1s;line-height:1.4}
+#marks{display:flex;gap:15px}
+i{width:5px;height:5px;border-radius:50%;border:1px solid #dfce9f55;transition:all .7s}
+.lit{background:#ffdf96;box-shadow:0 0 10px #ffcb66}
+#stick{display:none;position:fixed;bottom:15vh;left:6vw;width:76px;height:76px;border-radius:50%;border:1px solid #dfce9f55;touch-action:none}
+#stick span{width:26px;height:26px;background:#dfce9f66;border-radius:50%}
+@media(pointer:coarse){#stick{display:grid;place-items:center}}
+body.loading canvas,body.loading footer,body.loading header,body.loading #stick{visibility:hidden}
+#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:16px;color:#cdbd9f}
+#loading:after{content:'';height:1px;background:linear-gradient(to right,#ddc699 var(--loaded,0%),#312d26 0)}
+body:not(.loading) #loading{display:none}
+header,footer,#stick{transition:opacity 1.2s}
+body.opening :is(header,footer,#stick){opacity:0}
+</style>
+<body class="loading opening">
+<div id="loading" role="status">Entering the meadow…</div>
+<canvas aria-label="Walk with WASD or arrows. Aim with the pointer. Scroll, pinch or use plus and minus to resize the beam. Escape returns to the start. Hold the light on each pony. Tap to rock it."></canvas>
+<div id="stick" aria-label="Drag to walk"><span></span></div>
+<header><a href="./">‹ Meadow</a><button id="hint" title="Nearest undiscovered pony (H)">Hint</button><button id="sound">Sound off</button></header>
+<footer><div id="note" role="status">Entering the field…</div><div id="marks"></div></footer>
+<script type="module" src="./torch.js"></script></html>

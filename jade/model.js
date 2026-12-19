@@ -8,7 +8,7 @@ import { lumber,weather,fullTextures } from './materials.js';
 import { dress } from './tie.js';
 import url from './pearl.glb?url';
 
-export async function Pearl(scene,preview){
+export async function Pearl(scene,preview,yieldFrame,ride=initial()){
   const vec=(...args)=>new T.Vector3(...args);
   const [{scene:body},relief]=await Promise.all([preview??new GLTFLoader().loadAsync(url),fullTextures()]);
   body.traverse(o=>{
@@ -22,7 +22,6 @@ export async function Pearl(scene,preview){
   pivot.add(body);
   body.position.y=-height;
   const cloth=dress(body,scene);
-  const ride=initial();
   const metal=(color,roughness,metalness)=>new T.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:2});
   const black=metal(0x272322,.37,.58),nickel=metal(0xbab7b1,.33,.8);
   const cap=metal(0x7b554b,.39,.02),hole=metal(0x39211c,.6,.1);
@@ -146,6 +145,7 @@ export async function Pearl(scene,preview){
       cylinder(body,vec(s*axle,height,t*.778),.046,.924,black);
       cylinder(body,vec(s*axle,height,t*.451),.069,.122,black);
       cylinder(body,vec(s*axle,height,z),.021,.121,nickel,'x');
+      if(yieldFrame)await yieldFrame();
       coil(s,t);
     }
   }
@@ -182,6 +182,12 @@ export async function Pearl(scene,preview){
     pose();
 
   }
-  reset();
+  if(yieldFrame){
+    for(const b of cloth)for(let i=0;i<480;i++){
+      if(i%80===0)await yieldFrame();
+      b.step(ride,1/120,i===0);
+    }
+    pose();
+  }else reset();
   return {body,ride,cloth,pose,reset};
 }

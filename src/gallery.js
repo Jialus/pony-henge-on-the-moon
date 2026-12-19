@@ -1,27 +1,8 @@
 import {focusHeading,orbitPath} from './camera-path.js';
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {lunarScene} from '../studio/lunar-scene.js';
-import {Bluebell} from '../studio/model.js';
-import {Pearl} from '../jade/model.js';
-import {initial,step,push} from '../jade/suspension.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {projectShadows} from './project-shadows.js';
-
-const previews=import.meta.glob('./previews/*.glb',{query:'?url',import:'default',eager:true});
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-async function preview(name){
-  try{
-    return await loader.loadAsync(previews[`./previews/${name.toLowerCase()}.glb`]);
-  }catch(error){
-    console.warn('Preview unavailable',name,error);
-    return null;
-  }
-}
-import valentine from '../valentine/valentine.glb?url';
-import chestnut from '../rocker/chestnut.glb?url';
-import {createRideState,kickRide,stepRide} from './ride-physics.js';
-
+import {mount} from './gallery-ride.js';
 const sites=[
   ['Chestnut',-10.2,-3.4,.16],['Valentine',-3.4,7.6,Math.PI+.48],
   ['Pearl',-3.8,-11,Math.PI+.25],['Bluebell',9.55,.25,-.94],
@@ -50,101 +31,6 @@ const rides=sites.map(([name,x,z,yaw])=>{
   scene.add(root);
   return {root,name,last:-100};
 });
-async function mount(item){
-  const {root,name}=item;
-  if(name==='Confetti'){
-    const {makeConfetti}=await import('../confetti/model.js');
-    const pivot=new T.Group(),ride=initial();
-    const {cloth}=await makeConfetti(root,pivot,ride);
-    root.add(pivot);
-    let moving=true;
-    return {pivot,kick(x,power){push(ride,x,power);moving=true},
-      tick(dt){if(moving){step(ride,dt);cloth.step(dt)}},
-      pose(){
-        if(!moving)return;
-        pivot.position.set(ride.x,ride.y,0);
-        pivot.rotation.z=ride.a;
-        cloth.draw();
-        moving=cloth.active()||Math.abs(ride.vy)+Math.abs(ride.w)+Math.abs(ride.vx)>1e-6;
-      }};
-  }
-  if(name==='Button'){
-    const {makeButton}=await import('../button/model.js');
-    const pivot=new T.Group(),ride=createRideState('rocker');
-    const {lag,pile}=await makeButton(pivot);
-    root.scale.setScalar(.78);
-    root.add(pivot);
-    return {pivot,kick:(x,power)=>kickRide(ride,(x<0?1:-1)*power),
-      tick(dt){stepRide(ride,dt);lag.value+=(-ride.angularVelocity*.21-lag.value)*dt*7},
-      pose(){
-        const a=ride.tilt;
-        pivot.rotation.z=a;
-        pivot.position.set(6*(Math.sin(a)-a),6*(1-Math.cos(a)),0);
-        const near=1-T.MathUtils.smoothstep(camera.position.distanceTo(root.position),7,16);
-        pile.geometry.setDrawRange(0,3*Math.floor((.08+.92*near)*pile.geometry.attributes.position.count/3));
-      }};
-  }
-  const proxy=await preview(name);
-  if(name==='Bluebell'){
-    // The compiled push has fixed force. Superpose a quiet suspension
-    // response without scaling or resetting the visitor's existing motion.
-    const {wasm,pose,module,body}=await Bluebell(root,'./',proxy);
-    const drift=new WebAssembly.Instance(module,{env:{
-      oval(){},sweep(){},suspension(){},sinf:Math.sin,cosf:Math.cos
-    }}).exports;
-    return {pivot:body.parent,
-      kick(x,power){(power<.5?drift:wasm).push(x)},
-      tick(dt){wasm.step(dt);drift.step(dt)},
-      pose(){pose(.16*drift.height(),.24*drift.angle())}
-    };
-  }
-  if(name==='Pearl'){
-    const {ride,pose,cloth,body}=await Pearl(root,proxy);
-    return {pivot:body.parent,kick:(x,power)=>push(ride,x,Math.min(power,1)),tick(dt){
-      step(ride,dt);
-      cloth.forEach(b=>b.step(ride,dt));
-    },pose};
-  }
-  const heart=name==='Valentine';
-  async function asset(source){
-    const {scene:model}=await (source??loader.loadAsync(heart?valentine:chestnut));
-    const finish=heart?(await import('../valentine/surface.js')).finish:null;
-    let lens;
-    model.traverse(o=>{
-      if(!o.isMesh)return;
-      o.castShadow=o.receiveShadow=true;
-      const m=o.material;
-      if(heart){
-        finish(m,o);
-        // Preserve the modeled backing without refracting the entire basin.
-        if(o.material.name==='Amber resin'){
-          lens??=Object.assign(o.material.clone(),{transmission:0,transparent:true,opacity:.4,depthWrite:false});
-          o.material=lens;
-        }
-      }
-      else if(m.map){
-        const worn=m.name==='Worn pine';
-        m.normalMap=null;
-        m.clearcoat=worn?.06:.2;
-        m.roughness=worn?.55:.36;
-        m.envMapIntensity=.7;
-        m.bumpMap=m.map;
-        m.map.anisotropy=8;
-        m.bumpScale=worn?.00085:.00035;
-      }
-    });
-    return model;
-  }
-  const model=await asset(proxy);
-  root.add(model);
-  const ride=createRideState('rocker'),radius=heart?3.83:6;
-  return {pivot:model,kick:(x,power)=>kickRide(ride,(x<0?1:-1)*power),
-    tick:dt=>stepRide(ride,dt),pose(){
-      const a=ride.tilt;
-      model.rotation.z=a;
-      model.position.set(radius*(Math.sin(a)-a),radius*(1-Math.cos(a)),0);
-    }};
-}
 let current=1,focused=false,flight,zoom=1,clock=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function select(i){
@@ -215,7 +101,7 @@ visit(1,false,true);
 document.querySelector('header').inert=true;
 // Paint the basin while the rides decode.
 renderer.render(scene,camera);
-await Promise.all(rides.map(async item=>Object.assign(item,await mount(item)))).catch(e=>{
+await Promise.all(rides.map(async item=>Object.assign(item,await mount(item,camera)))).catch(e=>{
   $('status').textContent='A pony could not load. Refresh to retry.';
   throw e;
 });
